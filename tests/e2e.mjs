@@ -229,6 +229,20 @@ await test('fast-travel map opens and teleports', async () => {
   assert(r.d < 5 && r.mode === 'drive', 'garage fast travel failed ' + JSON.stringify(r));
 });
 
+await test('invisible boundary keeps vehicles on the map', async () => {
+  const r = await page.evaluate(() => {
+    const g = AO.game, lim = 2560 - 12, out = [];
+    g.profile.owned.includes('buggy') || g.profile.owned.push('buggy'); g.spawnPlayer('buggy');
+    for (const [x, z, yaw] of [[lim - 60, 300, Math.PI / 2], [-lim + 60, -200, -Math.PI / 2], [400, lim - 60, 0], [-300, -lim + 60, Math.PI]]) {
+      g.place(g.player, x, z, yaw); AO.advance(0.5);
+      let far = 0; for (let k = 0; k < 16; k++) { AO.hold(['KeyW', 'ShiftLeft'], 0.5); const s = AO.state(); far = Math.max(far, Math.abs(s.x), Math.abs(s.z)); }
+      const s = AO.state(); out.push({ far: Math.round(far), y: s.y - g.ground(s.x, s.z) });
+    }
+    return out;
+  });
+  for (const o of r) { assert(o.far <= 2560 - 12 + 1, 'got past the boundary ' + JSON.stringify(r)); assert(o.y > -3, 'fell under the ground ' + JSON.stringify(r)); }
+});
+
 await test('graphics presets switch live without errors', async () => {
   const before = errors.length;
   await page.evaluate(() => { for (const p of ['medium', 'potato']) { AO.game.ui.settings(); document.querySelector(`.presets [data-p="${p}"]`).click(); AO.render(1); } AO.game.ui.closePanel(); });

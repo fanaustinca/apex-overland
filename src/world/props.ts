@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sampleH } from './gen';
 import type { World } from './finish';
 import { CABINS } from './roads';
-import { PITS, CANYON_FLOOR, type P2 } from './layout';
+import { PITS, CANYON_FLOOR, HALF, N, type P2 } from './layout';
 import { RAPIER, G, groups, type Physics } from '../physics/physics';
 import { assetUrl } from '../core/assets';
 import { buildLandmarks } from './landmarks';
@@ -440,11 +440,19 @@ export class Props {
     const posts: [number, number, string, string][] = [
       [40, 120, 'DESERT CANYON  ↓', 'BRIDGES · DUNES'], [120, -20, 'DENSE FOREST  →', 'LOGGING CAMP 1.6 km'], [-20, -150, 'MOUNT APEX  ↑', 'SWITCHBACKS · ICE'], [-130, 30, 'QUARRY  ←', 'PIT A · CRUSHER'],
     ];
-    for (const [x, z, a, b] of posts) {
+    // roads get rerouted when the terrain changes: slide each post to the nearest spot clear of the road
+    const road = (x: number, z: number) => { const i = Math.floor((x + HALF) / 2), j = Math.floor((z + HALF) / 2); return i >= 0 && j >= 0 && i < N && j < N ? this.w.roadMask[j * N + i] : 0; };
+    const clear = (x: number, z: number) => { for (let a = 0; a < 6.28; a += 0.5) if (road(x + Math.cos(a) * 4.5, z + Math.sin(a) * 4.5) > 30) return false; return road(x, z) < 30; };
+    for (const [x0, z0, a, b] of posts) {
+      let x = x0, z = z0;
+      search: for (let r = 0; r <= 30; r += 1.5) for (let k = 0; k < Math.max(1, Math.round(r * 2)); k++) {
+        const t = k / Math.max(1, Math.round(r * 2)) * Math.PI * 2, cx = x0 + Math.cos(t) * r, cz = z0 + Math.sin(t) * r;
+        if (clear(cx, cz)) { x = cx; z = cz; break search; }
+      }
       const y = this.h(x, z);
       this.collide(this.add(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), M.steel, x, y + 1.6, z));
       const t = signTexture(a, b, '#14532d', '#ffffff');
-      this.add(new THREE.PlaneGeometry(3.2, 1.0), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.5 }), x, y + 2.8, z, Math.atan2(-x, -z) + Math.PI);
+      this.add(new THREE.PlaneGeometry(3.2, 1.0), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.5 }), x, y + 2.8, z, Math.atan2(-x, -z));   // readable (not mirrored) from the hub
     }
   }
   private traps() {

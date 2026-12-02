@@ -55,7 +55,7 @@ function gateSign(P: Props, M: Record<string, THREE.Material>, l: Landmark) {
   const x = l.x + ux * d + uz * 9, z = l.z + uz * d - ux * 9, y = P.h(x, z);
   for (const s of [-1, 1]) P.collide(P.add(new THREE.CylinderGeometry(0.1, 0.1, 3.6, 8), M.wood, x + uz * s * 1.5, y + 1.8, z - ux * s * 1.5));
   const t = signTexture(l.name.toUpperCase(), l.blurb.split('.')[0].toUpperCase().slice(0, 34), '#3b2412', '#ffd9a0');
-  P.add(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.7 }), x, y + 3.1, z, l.dir + Math.PI / 2);
+  P.add(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.7 }), x, y + 3.1, z, l.dir);   // spans the two posts, faces the way in
 }
 
 // ---------------- Impact Crater ----------------
@@ -241,7 +241,7 @@ function sinkhole(P: Props, M: Record<string, THREE.Material>, l: Landmark, rock
     P.add(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 6), M.white, x, y + 0.6, z); P.add(new THREE.BoxGeometry(0.18, 0.18, 0.05), M.orange, x, y + 1.05, z, l.dir);
   }
   const t = signTexture('DANGER', 'SHEER DROP · NO BARRIERS', '#ffd21a', '#111');
-  for (const side of [-1, 1]) { const x = l.x + ux * (l.r + 10) + uz * side * 12, z = l.z + uz * (l.r + 10) - ux * side * 12, y = P.h(x, z); P.collide(P.add(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), M.steel, x, y + 1.2, z)); P.add(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide }), x, y + 2.2, z, l.dir + Math.PI / 2); }
+  for (const side of [-1, 1]) { const x = l.x + ux * (l.r + 10) + uz * side * 12, z = l.z + uz * (l.r + 10) - ux * side * 12, y = P.h(x, z); P.collide(P.add(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), M.steel, x, y + 1.2, z)); P.add(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide }), x, y + 2.2, z, l.dir); }
 }
 
 // ---------------- Apex Summit ----------------
@@ -258,7 +258,7 @@ function summit(P: Props, M: Record<string, THREE.Material>, l: Landmark, rockMa
   const mark = signTexture('APEX SUMMIT', '600 M · THE ROOF OF THE MAP', '#1b2a35', '#ffffff');
   const [mx, mz] = at(PEAK_FACE + 0.5, 6.5), my = P.h(mx, mz);
   for (const s of [-1, 1]) P.collide(P.add(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 8), M.steel, mx + Math.cos(PEAK_FACE + 0.5) * s * 1.1, my + 1.3, mz - Math.sin(PEAK_FACE + 0.5) * s * 1.1));
-  P.add(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshStandardMaterial({ map: mark, side: THREE.DoubleSide, roughness: 0.6 }), mx, my + 2.2, mz, PEAK_FACE + 0.5 + Math.PI / 2);
+  P.add(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshStandardMaterial({ map: mark, side: THREE.DoubleSide, roughness: 0.6 }), mx, my + 2.2, mz, PEAK_FACE + 0.5);
   // the lookout: a deck cantilevered off the north rim, looking out over the northern ranges
   const bear = PEAK_FACE + Math.PI + 0.9, [dx, dz] = at(bear, l.r - 6), dy = Math.max(P.h(dx, dz), y0 - 0.3);
   const g = new THREE.Group(); g.position.set(dx, dy, dz); g.rotation.y = bear; P.group.add(g);
@@ -404,7 +404,7 @@ function stones(P: Props, M: Record<string, THREE.Material>, l: Landmark) {
   const sg = signTexture('STANDING STONES', 'C. 2500 BC · PLEASE DO NOT CLIMB', '#2a3322', '#e8efd8');
   const bx = l.x + Math.sin(l.dir) * (R + 10) + Math.cos(l.dir) * 7, bz = l.z + Math.cos(l.dir) * (R + 10) - Math.sin(l.dir) * 7, by = P.h(bx, bz);
   P.collide(P.add(new THREE.BoxGeometry(0.12, 1.2, 0.12), M.wood, bx, by + 0.6, bz));
-  P.add(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshStandardMaterial({ map: sg, side: THREE.DoubleSide }), bx, by + 1.25, bz, l.dir + Math.PI / 2).rotation.x = -0.4;
+  P.add(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshStandardMaterial({ map: sg, side: THREE.DoubleSide }), bx, by + 1.25, bz, l.dir).rotation.x = -0.4;
 }
 
 // ---------------- Radar Station ----------------
@@ -520,7 +520,7 @@ function ski(P: Props, M: Record<string, THREE.Material>, l: Landmark) {
   for (let k = 0; k < 9; k++) {
     const s = 40 + k * 22, o = -18 + (k % 2 ? 9 : -9), [x, y, z] = at(s, o), m = k % 2 ? red : blue;
     for (const e of [-2, 2]) { const [gx, gy, gz] = at(s, o + e); P.add(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 6), m, gx, gy + 0.9, gz); }
-    P.add(new THREE.PlaneGeometry(4, 0.6), new THREE.MeshStandardMaterial({ color: (m as THREE.MeshStandardMaterial).color, side: THREE.DoubleSide, roughness: 0.8 }), x, y + 1.5, z, up + Math.PI / 2);
+    P.add(new THREE.PlaneGeometry(4, 0.6), new THREE.MeshStandardMaterial({ color: (m as THREE.MeshStandardMaterial).color, side: THREE.DoubleSide, roughness: 0.8 }), x, y + 1.5, z, up);   // banner between the two poles
   }
   // the jump: a timber kicker on the run-out, lip facing down the slope (come down the piste and send it)
   { const [x, y, z] = at(20, -18), len = 14, hgt = 3.2, pitch = Math.atan2(hgt, len);

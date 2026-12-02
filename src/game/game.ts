@@ -12,7 +12,7 @@ import { VEHICLES, VEH, STOCK, stats, type Upgrades } from '../vehicles/defs';
 import { buildVisual } from '../vehicles/models';
 import { sampleH } from '../world/gen';
 import { CTRL, HALF, V, BIOME_NAMES, biomeWeights, HUB, LAKES, LANDMARKS } from '../world/layout';
-import { Physics, initRapier, type RAPIER } from '../physics/physics';
+import { Physics, initRapier, BORDER, type RAPIER } from '../physics/physics';
 import { Foliage } from '../world/foliage';
 import { Water } from '../world/water';
 import { Grass } from '../world/grass';
@@ -117,7 +117,7 @@ export class Game {
   mode: Mode = 'title';
   camMode: 'chase' | 'hood' | 'far' = 'chase';
   camYaw = 0; camPitch = 0.12; camDist = 1; orbitT = 0;
-  time = 0; fps = 60; frames = 0; fpsT = 0;
+  time = 0; edgeToast = -99; fps = 60; frames = 0; fpsT = 0;
   manual = false;
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3();
   private colliderTimer = 0;
@@ -543,6 +543,12 @@ export class Game {
       // safety net: nothing may tunnel under the heightfield or run away numerically
       for (const e of ents) {
         const p = e.v.position(), lv = e.v.body.linvel();
+        const lim = HALF - BORDER;
+        if (Math.abs(p.x) > lim + 1 || Math.abs(p.z) > lim + 1) {   // got past the boundary walls somehow: put it back inside, facing in
+          const x = Math.max(-lim + 8, Math.min(lim - 8, p.x)), z = Math.max(-lim + 8, Math.min(lim - 8, p.z));
+          this.place(e, x, z, Math.atan2(-x, -z)); continue;
+        }
+        if (e === this.player && (Math.abs(p.x) > lim - 6 || Math.abs(p.z) > lim - 6) && this.time - this.edgeToast > 6) { this.edgeToast = this.time; this.ui.toast('Edge of the map: turn back', 'warn', 2); }
         if (p.y < this.ground(p.x, p.z) - 4 || Math.hypot(lv.x, lv.y, lv.z) > 110 || !Number.isFinite(p.y)) {
           if (e.driver) { const rp = e.driver.resetPose(); this.place(e, rp.x, rp.z, rp.yaw); }
           else if (this.race && e === this.player) { const r = this.race.player, path = this.race.def.path, i = Math.min(path.length - 2, r.idx); this.place(e, path[i][0], path[i][1], Math.atan2(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1])); }

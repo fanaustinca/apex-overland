@@ -4,6 +4,8 @@ import { N, V, CELL, WORLD } from '../world/layout';
 
 export { RAPIER };
 // collision groups (membership << 16 | filter)
+/** metres between the invisible boundary walls and the map edge */
+export const BORDER = 12;
 export const G = { TERRAIN: 1, VEHICLE: 2, TREE: 4, LOG: 8, PROP: 16, WHEELRAY: 32, SNAKE: 64 };
 /** everything a vehicle body can hit (Snake segments are their own group so the chain never collides with itself) */
 export const VEH_HITS = 2 | 64;
@@ -29,6 +31,12 @@ export class Physics {
     const desc = RAPIER.ColliderDesc.heightfield(N, N, hf, { x: WORLD, y: 1, z: WORLD })
       .setFriction(0.9).setCollisionGroups(groups(G.TERRAIN, 0xffff));
     this.terrain = this.world.createCollider(desc, body);
+    // invisible boundary: tall walls just inside the map edge so nothing drives off the heightfield
+    const E = WORLD / 2 - BORDER, T = 4, Hh = 1500;
+    for (const [x, z, hx, hz] of [[E + T, 0, T, WORLD / 2], [-E - T, 0, T, WORLD / 2], [0, E + T, WORLD / 2, T], [0, -E - T, WORLD / 2, T]]) {
+      this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, Hh, hz).setTranslation(x, 0, z).setFriction(0.2).setRestitution(0.1)
+        .setCollisionGroups(groups(G.TERRAIN, G.VEHICLE | G.LOG | G.SNAKE)), body);
+    }
     this.world.step();
     void CELL;
   }
